@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DKV pulse MVP</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Product navigation">
+      <div class="brand">
+        <div class="wordmark" aria-label="DKV pulse"><span>DKV</span> <span class="pulse-word">pulse</span></div>
+        <small>Industrial mobility control room</small>
+      </div>
+
+      <nav>
+        <button class="nav-item is-active" data-view="dashboard" type="button"><i data-lucide="home"></i><span>Dashboard</span></button>
+        <button class="nav-item" data-view="mobile" type="button"><i data-lucide="smartphone"></i><span>Worker intent</span></button>
+        <button class="nav-item" data-view="story" type="button"><i data-lucide="presentation"></i><span>Pitch story</span></button>
+      </nav>
+
+      <div class="green-card">
+        <strong>Travel smart.<br>Travel green.</strong>
+        <div class="bus-illustration" aria-hidden="true">
+          <span class="sun"></span>
+          <span class="hill one"></span>
+          <span class="hill two"></span>
+          <span class="mini-bus"></span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span><i data-lucide="globe-2"></i> EN</span>
+        <small>v1.1.0</small>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">EnCLOD Challenge 1 / Debrecen</p>
+          <h1>Welcome to DKV <span class="pulse-word on-light">pulse</span></h1>
+          <p class="subtle">Worker intent, industrial zones, road-following corridors, and one-day dispatch signals.</p>
+        </div>
+        <div class="top-actions">
+          <span class="weather"><i data-lucide="cloud-sun"></i><strong>18°C</strong> Debrecen</span>
+          <button class="ghost-button" id="seedDataBtn" type="button"><i data-lucide="sparkles"></i> Reset demo</button>
+          <button class="primary-button" id="exportCsvBtn" type="button"><i data-lucide="download"></i> Export CSV</button>
+        </div>
+      </header>
+
+      <section class="view is-visible" id="dashboardView" aria-labelledby="dashboardTitle">
+        <div class="control-grid">
+          <section class="panel trip-card" aria-labelledby="dashboardTitle">
+            <h2 id="dashboardTitle">Plan / validate a corridor</h2>
+            <div class="field-card">
+              <span>From</span>
+              <strong id="plannerFrom">Klinikák</strong>
+              <i data-lucide="map-pin"></i>
+            </div>
+            <button class="swap-button" type="button" aria-label="Direction is fixed for demo"><i data-lucide="arrow-up-down"></i></button>
+            <div class="field-card">
+              <span>To</span>
+              <strong id="plannerTo">Mike Ipari Park</strong>
+              <i data-lucide="navigation"></i>
+            </div>
+            <div class="route-summary">
+              <span class="route-chip big" id="plannerRouteNo">24</span>
+              <div>
+                <strong id="plannerDepart">05:30</strong>
+                <small id="plannerDemand">42 intents</small>
+              </div>
+              <span class="badge" id="plannerStatus">Dispatch watch</span>
+            </div>
+            <button class="primary-button wide" id="showRouteBtn" type="button"><i data-lucide="route"></i> Show road route</button>
+          </section>
+
+          <section class="panel map-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Live aggregated demand map</h3>
+                <p id="routeSource">Road-following route will appear here.</p>
+              </div>
+              <span class="status-pill" id="selectedCorridorLabel">No corridor selected</span>
+            </div>
+            <div class="map-shell">
+              <div id="map"></div>
+              <div class="map-fallback" id="mapFallback">Map tiles unavailable. The dashboard still works from the table and timeline.</div>
+            </div>
+          </section>
+
+          <aside class="side-stack">
+            <section class="panel alert-panel">
+              <div class="panel-header compact">
+                <h3>Service signals</h3>
+                <a href="#candidateList">View all</a>
+              </div>
+              <div id="serviceAlerts" class="alert-list"></div>
+            </section>
+
+            <section class="panel nearby-panel">
+              <div class="panel-header compact">
+                <h3>Nearby buses</h3>
+                <span class="live"><span></span> Live</span>
+              </div>
+              <div id="nearbyBuses" class="nearby-list"></div>
+            </section>
+          </aside>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="ops-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Dispatch candidates</h3>
+                <p>Grouped by date, time bucket, origin, destination, and direction.</p>
+              </div>
+              <div class="threshold-strip" aria-label="Dispatch thresholds">
+                <span><strong>12+</strong> validate</span>
+                <span><strong>25+</strong> watch</span>
+                <span><strong>45+</strong> add bus</span>
+              </div>
+            </div>
+            <div class="candidate-list" id="candidateList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Planning-day demand timeline</h3>
+                <p>30-minute operating buckets for the next dispatch-planning day.</p>
+              </div>
+            </div>
+            <div class="timeline" id="timeline"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Intent log</h3>
+                <p>Local MVP store; final concept uses aggregated privacy-safe clusters.</p>
+              </div>
+              <button class="danger-button" id="clearBtn" type="button"><i data-lucide="trash-2"></i> Clear</button>
+            </div>
+            <div class="intent-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Origin</th>
+                    <th>Destination</th>
+                    <th>People</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="intentTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="mobileView" aria-labelledby="mobileTitle">
+        <div class="mobile-stage">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span></span><span></span></div>
+            <div class="phone-top">
+              <div>
+                <p class="eyebrow">Worker mobile intent</p>
+                <h2 id="mobileTitle">Request an upcoming work trip</h2>
+              </div>
+              <span class="live-dot">Live</span>
+            </div>
+
+            <div class="phone-route-card">
+              <span class="route-chip">24</span>
+              <div>
+                <strong>Klinikák → Mike Ipari Park</strong>
+                <small>Next planning day · 05:45 · industrial shift arrival</small>
+              </div>
+            </div>
+
+            <form id="intentForm">
+              <label>
+                Travel date
+                <input id="travelDate" name="travelDate" type="date" required>
+              </label>
+              <div class="two-col">
+                <label>
+                  Start time
+                  <input id="departTime" name="departTime" type="time" value="05:45" required>
+                </label>
+                <label>
+                  Return time
+                  <input id="returnTime" name="returnTime" type="time" value="14:20">
+                </label>
+              </div>
+              <label>
+                From station / stop
+                <select id="fromStop" name="fromStop" required></select>
+              </label>
+              <label>
+                To industrial area / gate
+                <select id="toZone" name="toZone" required></select>
+              </label>
+              <div class="two-col">
+                <label>
+                  Direction
+                  <select id="direction" name="direction">
+                    <option value="to_work">To work</option>
+                    <option value="from_work">From work</option>
+                    <option value="round_trip">Round trip</option>
+                  </select>
+                </label>
+                <label>
+                  People
+                  <input id="passengers" name="passengers" type="number" min="1" max="12" value="1" required>
+                </label>
+              </div>
+              <label>
+                Flexibility
+                <select id="flexibility" name="flexibility">
+                  <option value="15">± 15 minutes</option>
+                  <option value="30" selected>± 30 minutes</option>
+                  <option value="60">± 60 minutes</option>
+                </select>
+              </label>
+              <label>
+                Employer / shift note
+                <input id="employer" name="employer" type="text" placeholder="Optional, e.g. supplier night shift">
+              </label>
+              <label class="checkline">
+                <input id="consent" name="consent" type="checkbox" required>
+                <span>Use this request only in anonymized, aggregated demand planning.</span>
+              </label>
+              <button class="primary-button wide" type="submit"><i data-lucide="send"></i> Send travel intent</button>
+            </form>
+            <div class="confirmation" id="confirmation" aria-live="polite"></div>
+          </div>
+
+          <aside class="panel explainer-panel">
+            <p class="eyebrow">Why this matters</p>
+            <h3>Historic usage misses latent demand</h3>
+            <p>Workers who drive today are invisible in bus-stop usage data. Intent logging lets DKV see tomorrow's aggregated demand before those trips become car traffic.</p>
+            <div class="logic-grid">
+              <article><strong>12+</strong><span>Validate with employer</span></article>
+              <article><strong>25+</strong><span>Dispatch watch</span></article>
+              <article><strong>45+</strong><span>Add-bus candidate</span></article>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="storyView" aria-labelledby="storyTitle">
+        <div class="story-layout">
+          <section class="panel story-panel">
+            <h2 id="storyTitle">Pitch spine: from mismatch to demand-responsive action</h2>
+            <p class="lead">Human-Transit Fit identifies where public transport may fail workers. Demand Pulse asks workers where they need to go tomorrow, then gives DKV a practical one-day dispatch signal.</p>
+            <div class="story-steps">
+              <article><span>1</span><h3>Diagnose</h3><p>Find zone-time mismatches without assuming low bus use means low demand.</p></article>
+              <article><span>2</span><h3>Listen</h3><p>Capture privacy-safe intent by origin, stop, time, and industrial zone.</p></article>
+              <article><span>3</span><h3>Act</h3><p>When demand crosses threshold, validate and add capacity or a short-turn trip.</p></article>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3>Three practical solution families</h3>
+            <ol class="solution-list">
+              <li><strong>Intent-signalling app:</strong> demand clusters become add-bus candidates.</li>
+              <li><strong>Plant Express short-turn:</strong> employer/DKV co-funded service for validated shift waves.</li>
+              <li><strong>Useful-service planner filter:</strong> journey planning filtered by shift-readiness, gate access, and night safety.</li>
+            </ol>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

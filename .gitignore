@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.server.pid
+mvp-*-check.png
+mvp-*-after-fix.png
+node_modules/
+dashboard example.jpeg
