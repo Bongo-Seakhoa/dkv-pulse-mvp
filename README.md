@@ -1,5 +1,9 @@
 # DKV pulse MVP
 
+Live MVP:
+
+https://bongo-seakhoa.github.io/dkv-pulse-mvp/
+
 This folder contains a minimum working browser MVP for the group idea:
 
 > Workers register intent to travel by origin stop, industrial destination, date, and time. DKV sees aggregated demand clusters early enough to validate demand and add capacity with one-day notice where thresholds are met.
